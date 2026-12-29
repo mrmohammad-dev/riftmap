@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.coverage*
+htmlcov/
+build/
+dist/
+*.sqlite*
+.ruff_cache/
+.pytest_cache/
+.mypy_cache/
+.riftmap/
+riftmap-report.*
+.DS_Store
