@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; base-uri 'none'; form-action 'none'">
+<title>Riftmap</title>
+<style>/*CSS*/</style>
+</head>
+<body>
+<header>
+  <div class="brand"><svg viewBox="0 0 34 36" width="31" height="32" fill="none" aria-hidden="true"><path fill="#70efc0" d="M2 9 18 0l14 8-7 4-7-4-9 5v10l-7 4z"/><path fill="#31af95" d="M32 10v17l-15 9-14-8 7-4 7 4 8-5v-9z"/><path fill="#97ffda" d="m12 15 6-4 6 3-6 4v7l-6-3z"/></svg>Riftmap</div>
+  <div id="project"></div>
+  <nav aria-label="Views"><button data-view="map" class="active">Map</button><button data-view="history">History</button><button data-view="rules">Review <span id="flag"></span></button></nav>
+  <div id="actions"><button id="help" class="outline" aria-label="Guide">?</button><button id="export" class="outline" title="Download snapshot for comparison">Export JSON</button></div>
+</header>
+<main id="map">
+ <aside id="explorer">
+  <div class="line"><h2>Modules</h2><span class="badge" id="fileCount"></span></div>
+  <label class="search"><span data-icon="search"></span><input id="query" placeholder="Find a file…" aria-label="Find a file" autocomplete="off"><kbd>/</kbd></label>
+  <div id="filters"><button class="active" data-filter="all">All</button><button data-filter="hot">Hotspots</button><button data-filter="changed">Changed</button></div>
+  <div id="tree"></div>
+ </aside>
+ <section id="workspace">
+  <div class="tools">
+   <div class="switch"><button id="overview" class="active">Full graph</button><button id="isolate">Impact</button></div>
+   <label title="Include TYPE_CHECKING imports"><input type="checkbox" id="typing">Type hints</label>
+   <button id="snapshot" title="Save graph as PNG" aria-label="Save graph as PNG" data-icon="camera"></button>
+  </div>
+  <div id="stage">
+   <canvas id="canvas" aria-label="Dependency graph. Use the module list for keyboard navigation."></canvas>
+   <div id="tooltip" hidden></div>
+   <div id="scope"></div>
+   <div class="zoom"><button id="out" aria-label="Zoom out">−</button><button id="scale" title="Reset view">100%</button><button id="in" aria-label="Zoom in">+</button><button id="fit" data-icon="fit" aria-label="Fit graph"></button></div>
+  </div>
+  <div id="legend"><span>Selected</span><span>Imports</span><span>Imported by</span><span>Indirect</span></div>
+ </section>
+ <aside id="details"></aside>
+</main>
+<main id="history" class="page" hidden></main>
+<main id="rules" class="page" hidden></main>
+<footer><span id="summary"></span><span id="local">Offline report</span></footer>
+<dialog id="guide">
+ <form method="dialog"><button class="outline" aria-label="Close">×</button></form>
+ <h2>Reading your map</h2>
+ <p>Choose a module to see the files that import it. Arrows point from the importer to the imported file. A larger dot has more connections. Select <b>Impact</b> to trace only its dependents.</p>
+ <p>Drag to pan, scroll to zoom, or use the controls. Click a file in the inspector to follow it. Press <kbd>/</kbd> to search and <kbd>Esc</kbd> to reset the map.</p>
+ <p>Hotspots rank files by (commit touches + 1) × (branch score + direct importers). This heuristic helps prioritize review. Suggested tests use static import paths and can miss dynamic calls.</p>
+ <p>History measures commits that touched current paths. Compare two snapshots with <code>--baseline</code> to populate Changed. JSON includes paths and commit identifiers. Review before sharing.</p>
+</dialog>
+<script id="data" type="application/json">/*DATA*/</script>
+<script>/*SCRIPT*/</script>
+</body>
+</html>
