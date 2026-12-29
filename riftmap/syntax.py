@@ -153,8 +153,10 @@ def metrics(tree: ast.AST) -> tuple[int, int]:
     return functions, branches + 1
 
 
-def analyze(root: Path, config: Config, warnings: list[str]) -> tuple[list[Module], list[Edge]]:
-    paths = discover(root, config, warnings)
+def analyze(
+    root: Path, config: Config, warnings: list[str], sources: dict[str, bytes] | None = None
+) -> tuple[list[Module], list[Edge]]:
+    paths = discover(root, config, warnings) if sources is None else sorted(sources)
     names = {path: module_name(path, config.roots) for path in paths}
     by_name: dict[str, list[str]] = defaultdict(list)
     for path, name in names.items():
@@ -168,8 +170,11 @@ def analyze(root: Path, config: Config, warnings: list[str]) -> tuple[list[Modul
     for path, name in names.items():
         file = root / path
         try:
-            with file.open("rb") as stream:
-                raw = stream.read(LIMIT + 1)
+            if sources is None:
+                with file.open("rb") as stream:
+                    raw = stream.read(LIMIT + 1)
+            else:
+                raw = sources[path]
             if len(raw) > LIMIT:
                 warnings.append(f"{path}: skipped (>4 MiB)")
                 continue

@@ -59,4 +59,5 @@ class Report:
     changed: list[str] = field(default_factory=list)
     removed: list[str] = field(default_factory=list)
     new_issues: list[str] = field(default_factory=list)
+    suggested_tests: list[str] = field(default_factory=list)
     schema: int = 1

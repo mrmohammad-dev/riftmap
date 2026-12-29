@@ -57,7 +57,9 @@ def parser() -> argparse.ArgumentParser:
             s.add_argument("--json", action="store_true")
         else:
             s.add_argument("root", nargs="?", type=Path, default=Path("."))
-            s.add_argument("--baseline", type=Path, help="Previous scan JSON")
+            comparison = s.add_mutually_exclusive_group()
+            comparison.add_argument("--baseline", type=Path, help="Previous scan JSON")
+            comparison.add_argument("--base", help="Compare against a Git commit without checkout")
             s.add_argument("--json", metavar="FILE", type=Path, help="Write a reusable snapshot")
             s.add_argument(
                 "--history",
@@ -103,7 +105,7 @@ def main(argv: list[str] | None = None) -> int:
             raise ValueError("Snapshot requires a .json filename")
         if args.json and args.baseline and args.json.resolve() == args.baseline.resolve():
             raise ValueError("Use different paths for the baseline and snapshot")
-        report = scan(args.root, args.history, args.baseline)
+        report = scan(args.root, args.history, args.baseline, base=args.base)
         payload = serialize(report)
         if args.json:
             write(args.json, payload + "\n")
@@ -114,6 +116,12 @@ def main(argv: list[str] | None = None) -> int:
             f"{len(report.modules)} files | {len(report.edges)} imports | "
             f"{len(report.cycles)} cyclic groups | {len(report.new_issues)} policy findings"
         )
+        if args.base is not None or args.baseline:
+            print(
+                f"{len(report.changed)} added or modified | {len(report.removed)} removed | {len(report.suggested_tests)} suggested tests"
+            )
+            for path in report.suggested_tests:
+                print(f"test: {path}")
         for warning in report.warnings:
             print(f"warning: {warning}", file=sys.stderr)
         if args.cmd == "check":

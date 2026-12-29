@@ -7,6 +7,7 @@ from random import Random
 from tempfile import TemporaryDirectory
 
 from riftmap.engine import scan, serialize
+from riftmap.graph import impact
 from riftmap.history import coupling
 from riftmap.model import Commit
 
@@ -78,6 +79,10 @@ def build() -> str:
             report.commits.append(Commit(oid, day, sorted(map(file, names))))
         report.pairs = coupling(report.commits)
         report.changed = list(map(file, ["billing.ledger", "workers.sync", "tests.test_orders"]))
+        parents = impact(report.edges, report.changed)
+        report.suggested_tests = sorted(
+            m.path for m in report.modules if m.test and m.path in parents
+        )
         return serialize(report) + "\n"
 
 
