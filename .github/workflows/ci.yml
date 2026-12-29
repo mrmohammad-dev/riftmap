@@ -1,0 +1,59 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11', '3.12', '3.13', '3.14']
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m unittest discover -v
+      - run: python -m riftmap check . --strict
+      - run: python -m pip install . --no-deps
+      - run: |
+          cd "$RUNNER_TEMP"
+          riftmap demo -o demo.html
+          cmp demo.html "$GITHUB_WORKSPACE/docs/demo.html"
+
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install ruff==0.17.8 mypy==2.5.0 coverage==7.18.1 playwright==1.62.0
+      - run: ruff check . && ruff format --check .
+      - run: python -m mypy
+      - run: python -m coverage run -m unittest && python -m coverage report --fail-under=90
+      - run: python -m playwright install --with-deps chromium
+      - run: python -m tools.browser
+      - run: python -m tools.portable
+      - uses: actions/upload-artifact@v4
+        with:
+          name: riftmap-portable
+          path: dist/riftmap.pyz
+          if-no-files-found: error
