@@ -69,3 +69,21 @@ class CommandTests(Project):
         with patch("riftmap.cli.os.replace", side_effect=OSError()), self.assertRaises(OSError):
             write(self.snap, "updated")
         self.assertEqual(self.snap.read_text(), "untouched")
+
+    def test_summary(self):
+        md = self.root / "summary.md"
+        self.run_cmd("check", self.root, "--json", self.snap)
+        self.write("pkg/a.py", "import pkg.b")
+        self.run_cmd("check", self.root, "--baseline", self.snap, "--markdown", md, expected=1)
+        body = md.read_text(encoding="utf-8")
+        self.assertIn("Suggested tests (1)", body)
+        self.assertIn("New policy findings (1)", body)
+        self.run_cmd("check", self.root, "--markdown", "bad.txt", expected=2)
+
+    def test_markdown_input_is_escaped(self):
+        md = self.root / "summary.md"
+        self.write(".riftmap.toml", '[[deny]]\nsource="*"\ntarget="*"\nreason="<img src=x>"')
+        self.run_cmd("check", self.root, "--markdown", md, expected=1)
+        body = md.read_text(encoding="utf-8")
+        self.assertNotIn("<img", body)
+        self.assertIn("&lt;img", body)

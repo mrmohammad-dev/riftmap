@@ -1,0 +1,18 @@
+roots = ["."]
+exclude = ["docs/*"]
+max_lines = 350
+
+[[deny]]
+source = "riftmap/*"
+target = "tests/*"
+reason = "Runtime modules cannot depend on the test suite"
+
+[[deny]]
+source = "riftmap/*"
+target = "tools/*"
+reason = "Maintainer tools stay outside the package"
+
+[[deny]]
+source = "riftmap/graph.py"
+target = "riftmap/cli.py"
+reason = "Graph algorithms must stay independent of the command line"

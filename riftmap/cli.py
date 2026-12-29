@@ -12,6 +12,7 @@ from . import __version__
 from .engine import html, scan, serialize
 from .graph import impact, route
 from .model import Report
+from .review import summary
 
 
 def write(path: Path, text: str) -> None:
@@ -62,6 +63,9 @@ def parser() -> argparse.ArgumentParser:
             comparison.add_argument("--base", help="Compare against a Git commit without checkout")
             s.add_argument("--json", metavar="FILE", type=Path, help="Write a reusable snapshot")
             s.add_argument(
+                "--markdown", metavar="FILE", type=Path, help="Write a pull-request summary"
+            )
+            s.add_argument(
                 "--history",
                 type=int,
                 default=300 if command == "scan" else 0,
@@ -103,10 +107,16 @@ def main(argv: list[str] | None = None) -> int:
             return show_impact(scan(args.root, 0), args)
         if args.json and args.json.suffix.lower() != ".json":
             raise ValueError("Snapshot requires a .json filename")
+        if args.markdown and args.markdown.suffix.lower() != ".md":
+            raise ValueError("Markdown requires a .md filename")
         if args.json and args.baseline and args.json.resolve() == args.baseline.resolve():
             raise ValueError("Use different paths for the baseline and snapshot")
         report = scan(args.root, args.history, args.baseline, base=args.base)
         payload = serialize(report)
+        if args.markdown:
+            write(
+                args.markdown, summary(report, args.base is not None or args.baseline is not None)
+            )
         if args.json:
             write(args.json, payload + "\n")
         if args.cmd == "scan":
