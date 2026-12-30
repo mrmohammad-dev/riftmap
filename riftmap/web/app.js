@@ -90,7 +90,6 @@ document.title = data.project + " · Riftmap";
 $("export").prepend(icon("download"));
 $("export").onclick = download;
 $("help").onclick = () => $("guide").showModal();
-$("fileCount").textContent = paths.length;
 const findings = data.violations.length + data.warnings.length;
 $("flag").textContent = findings || "";
 $("summary").textContent =
@@ -207,6 +206,9 @@ function fileRow(p, indent, metric) {
     () => choose(p),
   );
   b.title = p;
+  b.dataset.path = p;
+  b.setAttribute("aria-label", p);
+  if (p === focus) b.setAttribute("aria-current", "true");
   b.append(
     icon("file", 15),
     el("span", "ellipsis", leaf(p)),
@@ -221,9 +223,14 @@ function tree() {
   const matches = (p) => p.toLowerCase().includes(q);
   const fragment = new DocumentFragment();
   let count = 0;
+  let moreMatches = false;
   if (filter !== "all") {
     for (const p of filter === "hot" ? ranking : data.changed) {
-      if (matches(p) && count < visibleLimit) {
+      if (matches(p)) {
+        if (count === visibleLimit) {
+          moreMatches = true;
+          break;
+        }
         fragment.append(fileRow(p, false, filter === "hot" ? score(p) : "Δ"));
         count++;
       }
@@ -233,6 +240,10 @@ function tree() {
       const files = items.filter(matches);
       if (!files.length) continue;
       const collapsed = !q && closed.has(group);
+      if (count >= visibleLimit && !collapsed) {
+        moreMatches = true;
+        break;
+      }
       const b = button("row group", () => {
         if (q) {
           $("query").value = "";
@@ -253,13 +264,16 @@ function tree() {
       fragment.append(b);
       if (!collapsed)
         for (const p of files) {
-          if (count >= visibleLimit) break;
+          if (count >= visibleLimit) {
+            moreMatches = true;
+            break;
+          }
           fragment.append(
             fileRow(p, true, changed.has(p) ? "Δ" : reverse.get(p).size),
           );
           count++;
         }
-      if (count >= visibleLimit) break;
+      if (moreMatches) break;
     }
   }
   if (!fragment.childNodes.length)
@@ -272,7 +286,7 @@ function tree() {
           : "No matching modules.",
       ),
     );
-  if (count >= visibleLimit && paths.length > count) {
+  if (moreMatches) {
     const more = button("row", () => {
       visibleLimit += 400;
       tree();
@@ -281,19 +295,48 @@ function tree() {
     fragment.append(more);
   }
   panel.append(fragment);
+  $("fileCount").textContent =
+    q || filter !== "all"
+      ? count + (moreMatches ? "+" : "") + " / " + paths.length
+      : paths.length;
 }
 const filters = document.querySelectorAll("[data-filter]");
 function setFilter(value) {
   filter = value;
-  filters.forEach((b) =>
-    b.classList.toggle("active", b.dataset.filter === value),
-  );
+  visibleLimit = 400;
+  filters.forEach((b) => {
+    b.classList.toggle("active", b.dataset.filter === value);
+    b.setAttribute("aria-pressed", b.dataset.filter === value);
+  });
   tree();
 }
 filters.forEach((b) => (b.onclick = () => setFilter(b.dataset.filter)));
-$("query").oninput = tree;
+$("query").oninput = () => {
+  visibleLimit = 400;
+  tree();
+};
 $("query").onkeydown = (e) => {
-  if (e.key === "Enter") $("tree").querySelector(".row:not(.group)")?.click();
+  if (e.isComposing || !["Enter", "ArrowDown"].includes(e.key)) return;
+  const rows = [...$("tree").querySelectorAll("[data-path]")];
+  if (!rows.length) return;
+  e.preventDefault();
+  if (e.key === "ArrowDown") return rows[0].focus();
+  const q = e.target.value.trim().toLowerCase();
+  const match =
+    rows.find((b) => b.dataset.path.toLowerCase() === q) ||
+    rows.find((b) => leaf(b.dataset.path).toLowerCase() === q) ||
+    rows[0];
+  choose(match.dataset.path);
+  $("tree").querySelector(".active")?.scrollIntoView({ block: "nearest" });
+};
+$("tree").onkeydown = (e) => {
+  if (!["ArrowDown", "ArrowUp"].includes(e.key)) return;
+  const rows = [...$("tree").querySelectorAll("button")];
+  const index = rows.indexOf(e.target);
+  if (index < 0) return;
+  e.preventDefault();
+  if (index === 0 && e.key === "ArrowUp") return $("query").focus();
+  rows[index + (e.key === "ArrowDown" ? 1 : -1)]?.focus();
 };
 document.onkeydown = (e) => {
   if ($("guide").open) return;
@@ -384,9 +427,23 @@ function details() {
     const b = button(tab === k ? "active" : "", () => {
       tab = k;
       details();
+      aside.querySelector(".tabs .active").focus({ preventScroll: true });
     });
+    b.setAttribute("aria-pressed", tab === k);
     b.append(k, el("small", "", items.length));
     tabs.append(b);
+  }
+  if (tab === "Tests" && tests.length) {
+    const exportTests = button("row export-tests", () => {
+      save(
+        new Blob([tests.join("\n") + "\n"], {
+          type: "text/plain;charset=utf-8",
+        }),
+        "affected-tests.txt",
+      );
+    });
+    exportTests.textContent = "Download test paths (" + tests.length + ")";
+    rows.append(exportTests);
   }
   for (const p of sections[tab].slice(0, 300)) {
     const b = button("row", () => choose(p)),

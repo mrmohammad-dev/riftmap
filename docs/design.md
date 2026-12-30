@@ -16,7 +16,7 @@ flowchart LR
   J --> O[HTML / JSON / Markdown]
 ```
 
-`syntax.py` reads source bytes so Python encoding declarations work. It resolves explicit imports against an index of discovered modules. Duplicate module names produce warnings and are omitted from lookup. `from p import x` prefers a module named `p.x` and otherwise resolves `p`. Function-local imports count conservatively. Direct `if TYPE_CHECKING` and `if typing.TYPE_CHECKING` guards mark type-only edges. The analysis ignores self-imports.
+`syntax.py` reads source bytes so Python encoding declarations work. It resolves explicit imports against an index of discovered modules. Duplicate module names produce warnings and are omitted from lookup. `from p import x` prefers a module named `p.x` and otherwise resolves `p`. Function-local imports count conservatively. Guards using `TYPE_CHECKING` from `typing` or `typing_extensions` support direct imports, aliases and `not`. In a negated guard, the else branch is type-only. The analysis ignores self-imports.
 
 Each recorded edge has a path, target, line number and kind. Multiple sites may link the same pair. The map collapses repeated pairs. An arrow travels from importer to imported module. Reverse traversal finds the consumers of a change.
 
@@ -34,7 +34,7 @@ Each recorded edge has a path, target, line number and kind. Multiple sites may 
 
 A scan excludes symlinks, common generated and virtual-environment directories, configured patterns and individual sources over 4 MiB. Git comparison limits distinct Python blobs to 128 MiB. The history limit is 5,000 commits. The canvas draws at most 160 modules at once, giving the focused neighborhood priority. Reachability uses the complete graph. Use the CLI or JSON for exhaustive results.
 
-Namespace packages are supported. Implicit imports in package initialization, dynamic import strings, runtime path manipulation, alias guards and framework test discovery are outside this model. Cycles can be benign, especially with deferred imports. Use the Python version that understands your source syntax. Parse failures are warnings unless no readable source remains. Use `--strict` in CI.
+Namespace packages are supported. Implicit imports in package initialization, dynamic import strings, runtime path manipulation, alias reassignment, compound boolean guards and framework test discovery are outside this model. Cycles can be benign, especially with deferred imports. Use the Python version that understands your source syntax. Parse failures are warnings unless no readable source remains. Use `--strict` in CI.
 
 ## Embedding
 

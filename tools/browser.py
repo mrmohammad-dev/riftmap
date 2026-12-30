@@ -31,13 +31,21 @@ def smoke(screen: Path | None = None) -> None:
         page.locator("#typing").check()
         page.locator(".tabs button").last.click()
         assert page.locator(".links .row").count() > 0
+        with page.expect_download() as download:
+            page.locator(".export-tests").click()
+        tests = download.value.path().read_text().splitlines()
+        assert len(tests) == len(set(tests)) == 5
+        assert all(path.endswith(".py") for path in tests)
         page.locator("[data-filter=changed]").click()
         assert page.locator("#tree .row").count() == 3
         page.keyboard.press("Escape")
         page.keyboard.press("/")
         page.locator("#query").fill("refunds.py")
+        page.keyboard.press("ArrowDown")
+        assert page.locator("#tree [data-path]:focus").count() == 1
+        page.locator("#query").focus()
         page.keyboard.press("Enter")
-        assert "refunds.py" in page.locator("#details .title").inner_text()
+        assert page.locator("#details .title").inner_text().strip() == "refunds.py"
         page.locator("[data-view=history]").click()
         page.locator(".range").press("Home")
         assert "1 of 96" in page.locator("#history").inner_text()

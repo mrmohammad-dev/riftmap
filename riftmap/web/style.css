@@ -291,6 +291,12 @@ kbd {
   color: var(--muted);
   white-space: nowrap;
 }
+.row.export-tests {
+  justify-content: center;
+  color: #70efc0;
+  border: 1px solid #2d514c;
+  margin-bottom: 10px;
+}
 .row.active {
   background: #16322f;
   color: var(--a);

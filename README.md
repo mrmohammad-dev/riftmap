@@ -1,12 +1,12 @@
 # Riftmap
 
-**Which tests should I run if I change this Python file?** Riftmap traces imports backwards, finds dependent tests and shows where a change crosses package boundaries. A standalone interactive report works offline in your browser.
+Riftmap follows Python imports backwards from a changed file to the tests that depend on it. Run `riftmap impact path/to/module.py --tests` for a list of paths, or open the offline report to see why each test appears.
 
 [Download the interactive demo](https://github.com/mrmohammad-dev/riftmap/raw/refs/heads/main/docs/demo.html) · [راهنمای فارسی](docs/fa.md) · [How it works](docs/design.md) · [Development](CONTRIBUTING.md)
 
 ![An offline report centered on ledger.py in the fictional Atlas Payments repository](docs/preview.png)
 
-Open the downloaded HTML in a modern browser. In this synthetic example, `billing/ledger.py` has **14 downstream modules, including 5 tests**. Select **Impact** to isolate them. Click **Tests** in the inspector and hover over a result to see a shortest path.
+In the demo, `billing/ledger.py` has **14 downstream modules, including 5 tests**. Choose **Impact** to isolate them. In **Tests**, hover over a result to see the import path or use **Download test paths** to save the complete list. In the file finder, Enter prefers an exact filename and the arrow keys navigate results.
 
 ## Try it in a minute
 

@@ -25,6 +25,45 @@ class Project(TestCase):
 
 
 class ScannerTests(Project):
+    def test_inverted_and_aliased_type_guards(self):
+        self.write(
+            "api.py",
+            "import typing as t\nfrom typing import TYPE_CHECKING as TC\n"
+            "if not t.TYPE_CHECKING:\n import runtime\nelse:\n import models\n"
+            "def run():\n if TC:\n  import schema\n else:\n  import impl\n"
+            "if TC:\n if not TC:\n  import nested",
+        )
+        for name in ("runtime", "models", "schema", "impl", "nested"):
+            self.write(name + ".py")
+        self.assertEqual(
+            {e.target: e.kind for e in self.analyze().edges},
+            {
+                "runtime.py": "import",
+                "models.py": "typing",
+                "schema.py": "typing",
+                "impl.py": "local",
+                "nested.py": "typing",
+            },
+        )
+
+    def test_unrelated_type_checking_attribute_is_runtime(self):
+        self.write("config.py")
+        self.write("api.py", "if settings.TYPE_CHECKING:\n import config")
+        self.assertEqual(self.analyze().edges[0].kind, "import")
+
+    def test_function_local_alias_does_not_change_other_scopes(self):
+        self.write(
+            "worker.py",
+            "def f():\n from typing import TYPE_CHECKING as DEBUG\n"
+            " if DEBUG:\n  import schema\nif DEBUG:\n import runtime",
+        )
+        self.write("runtime.py")
+        self.write("schema.py")
+        self.assertEqual(
+            {e.target: e.kind for e in self.analyze().edges},
+            {"schema.py": "typing", "runtime.py": "import"},
+        )
+
     def test_module_names(self):
         self.assertEqual(module_name("src/p/__init__.py", ("src",)), "p")
         self.assertEqual(module_name("p/no_init.py", ("src",)), "p.no_init")

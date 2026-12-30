@@ -80,6 +80,8 @@ class Imports(ast.NodeVisitor):
         self.lookup = lookup
         self.edges: set[Edge] = set()
         self.kind: Kind = "import"
+        self.typing_modules = {"typing", "typing_extensions"}
+        self.guards = {"TYPE_CHECKING"}
 
     def link(self, name: str, line: int) -> bool:
         if name not in self.lookup:
@@ -91,6 +93,8 @@ class Imports(ast.NodeVisitor):
 
     def visit_Import(self, node: ast.Import) -> None:
         for alias in node.names:
+            if alias.name in {"typing", "typing_extensions"} and alias.asname:
+                self.typing_modules.add(alias.asname)
             self.link(alias.name, node.lineno)
 
     def visit_ImportFrom(self, node: ast.ImportFrom) -> None:
@@ -101,29 +105,46 @@ class Imports(ast.NodeVisitor):
                 return
             base = ".".join(parts[: len(parts) - node.level + 1] + ([base] if base else []))
         for alias in node.names:
+            if (
+                not node.level
+                and base in {"typing", "typing_extensions"}
+                and alias.name == "TYPE_CHECKING"
+            ):
+                self.guards.add(alias.asname or alias.name)
             if not self.link(f"{base}.{alias.name}", node.lineno):
                 self.link(base, node.lineno)
 
     def visit_If(self, node: ast.If) -> None:
         guard = node.test
-        if (isinstance(guard, ast.Name) and guard.id == "TYPE_CHECKING") or (
-            isinstance(guard, ast.Attribute) and guard.attr == "TYPE_CHECKING"
+        inverted = False
+        while isinstance(guard, ast.UnaryOp) and isinstance(guard.op, ast.Not):
+            guard = guard.operand
+            inverted = not inverted
+        if not (
+            (isinstance(guard, ast.Name) and guard.id in self.guards)
+            or (
+                isinstance(guard, ast.Attribute)
+                and guard.attr == "TYPE_CHECKING"
+                and isinstance(guard.value, ast.Name)
+                and guard.value.id in self.typing_modules
+            )
         ):
-            previous = self.kind
-            self.kind = "typing"
-            for child in node.body:
-                self.visit(child)
-            self.kind = previous
-            for child in node.orelse:
-                self.visit(child)
-        else:
             self.generic_visit(node)
+            return
+        previous = self.kind
+        for branch, only_types in ((node.body, not inverted), (node.orelse, inverted)):
+            self.kind = "typing" if only_types else previous
+            for child in branch:
+                self.visit(child)
+        self.kind = previous
 
     def visit_FunctionDef(self, node: ast.FunctionDef | ast.AsyncFunctionDef) -> None:
         previous = self.kind
+        modules, guards = self.typing_modules.copy(), self.guards.copy()
         if previous != "typing":
             self.kind = "local"
         self.generic_visit(node)
+        self.typing_modules, self.guards = modules, guards
         self.kind = previous
 
     visit_AsyncFunctionDef = visit_FunctionDef
